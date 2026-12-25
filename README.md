@@ -1,56 +1,58 @@
-# Solstice Ledger Dec 23 — defensive core, oversold dip, strict trend
+# Solstice Ledger — Hourly Solana Trading Bot Challenge (Dec 23)
 
 [![make.fun · u-anhtan7d123-hourly-solana-trading-3554cf3e](https://make.fun/badge/u-anhtan7d123-hourly-solana-trading-3554cf3e.svg)](https://make.fun/bounty/u-anhtan7d123-hourly-solana-trading-3554cf3e?utm_source=github&utm_medium=readme&utm_campaign=u-anhtan7d123-hourly-solana-trading-3554cf3e)
 [![rank](https://make.fun/badge/u-anhtan7d123-hourly-solana-trading-3554cf3e/hanifestore/hourly-solana-dec23/rank.svg)](https://make.fun/bounty/u-anhtan7d123-hourly-solana-trading-3554cf3e/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-anhtan7d123-hourly-solana-trading-3554cf3e)
 [![reward](https://make.fun/badge/u-anhtan7d123-hourly-solana-trading-3554cf3e/hanifestore/hourly-solana-dec23/reward.svg)](https://make.fun/bounty/u-anhtan7d123-hourly-solana-trading-3554cf3e?utm_source=github&utm_medium=readme&utm_campaign=u-anhtan7d123-hourly-solana-trading-3554cf3e)
 
-Entry for the make.fun bounty
+A deterministic Node 22 TypeScript bot for the make.fun bounty
 [Hourly Solana Trading Bot Challenge (Dec 23)](https://make.fun/bounty/u-anhtan7d123-hourly-solana-trading-3554cf3e)
-($2.03, top 5 paid, free entry). Node 22, `main.ts`, no dependencies beyond
-the vendored `vendor/makefun-bars.ts` SDK from the official kit.
+($2.03 pool, top five paid, free entry). The only dependency is the
+official kit SDK vendored at `vendor/makefun-bars.ts`.
 
-## The idea
+## Strategy
 
-The final window is the 72 hourly bars after entries close; only entries
-beating the house buy-and-hold baseline qualify, ranked by net PnL, with at
-least 8 trades and max drawdown at most 25%. Exposure is conditional:
+Scoring uses the 72 hourly bars after entries close. Qualifying for a
+prize means beating house buy-and-hold on net PnL while making at
+least eight trades and keeping drawdown within 25%. The bot therefore
+rests mostly in cash and spends only on confirmed setups:
 
-- **40% defensive core** from the first tradable bar (SOL 10%, JITOSOL 8%,
-  WETH 7%, RAY 6%, FARTCOIN/POPCAT/WIF 3% each) keeps some upside while a
-  falling window bleeds less than a beta core.
-- **Oversold dip:** SOL 18h ≤ −4.5% or 8h ≤ −4% with the last 2h no longer
-  falling hard buys the three most oversold of FARTCOIN/POPCAT/WIF/RAY at
-  18% of equity each. Exit all at +3.5% equity gain, −4.5% stop, +5% 6h SOL
-  bounce, trailing giveback (+2% peak, 1.5% given back), or 48-bar time
-  stop; 10-bar cooldown.
-- **Strict trend:** SOL 12h ≥ +3.5% with at least 6 of 7 symbols up over 12h
-  buys the top-3 12h performers at 24% each; exit when SOL 12h turns
-  negative, on the stop, trailing giveback, or time stop.
-- **Guardrail probe:** fewer than 8 orders by bar 36 buys 4% in each symbol
-  and sells at bar 52, so the trade minimum holds in a flat window.
+- **Defensive core, 40%:** on the first tradable bar it buys SOL
+  (10%), JITOSOL (8%), WETH (7%), RAY (6%) and 3% each of FARTCOIN,
+  POPCAT and WIF. That keeps some upside without full beta.
+- **Oversold dip sleeve:** SOL falling at least 4.5% in 18 hours, or
+  4% in 8 hours, with the latest two hours no longer dropping hard,
+  buys the three weakest of FARTCOIN, POPCAT, WIF and RAY at 18% of
+  equity each.
+- **Trend sleeve:** SOL rising at least 3.5% in 12 hours while six or
+  more of the seven symbols are also up over 12 hours buys the three
+  strongest symbols at 24% of equity each.
+- **Exits:** dip profit-taking at a 3.5% equity gain; a 4.5% equity
+  stop on either sleeve; a 5% six-hour SOL bounce ends the dip; SOL's
+  12-hour return turning negative ends the trend; a trailing exit
+  after a 2% peak gain gives back 1.5%; or a 48-bar time stop. Every
+  exit is followed by ten quiet bars.
+- **Trade-count probe:** if fewer than eight orders have gone out by
+  bar 36, the bot buys 4% of every symbol and sells at bar 52.
 
-Parameters were chosen with a local simulator (10bps fee + 5bps slippage,
-next-bar fills) over the dev window, its 72h slices, and 160 synthetic
-down/chop/up/strong-up windows. Honest limit: in strongly rising synthetic
-windows the bot stays net positive but below the fully invested baseline;
-it is built to qualify in down/chop windows. Deterministic: no clock, no
-randomness, no network.
+This is a down/chop-regime design: it aims to qualify by losing less
+than buy-and-hold when the final window falls or chops, accepting
+that a strongly rising window leaves it positive but behind a fully
+invested baseline. No clock, randomness, network, or environment is
+read, so repeated runs produce identical action logs.
 
-## Dev-window result (kit grade-local, 136 hourly bars)
+## Dev window (official kit, grade-local)
 
-| | Net PnL (USDC) | Max drawdown | Trades |
-|---|---|---|---|
-| This bot | **−176.61** | **6.16%** | 17 |
-| House buy-and-hold | −869.34 | 10.92% | 7 |
+| Bot | Net PnL (USDC) | Max drawdown | Trades |
+| --- | ---: | ---: | ---: |
+| Solstice Ledger | -176.61 | 6.16% | 17 |
+| House buy-and-hold | -869.34 | 10.92% | 7 |
 
-Margin over buy-and-hold on the dev window: **+692.73 USDC** (net −194.77
-at 2x fees), 0 rejected orders, guardrails met, action log reproduced byte
-for byte across two grade-local runs
-(`2b2e4dcf0712ddc1511abdaa447889b92b052f435044ca98e703ebb06a0d6476`).
-The dev window is a falling-regime guardrail/margin check, not a promise
-about the forward final window.
+That is a +692.73 USDC margin over buy-and-hold on the dev window
+(-194.77 at double fees), with zero rejected orders and all
+guardrails met. The dev window checks margin and guardrails in a
+falling regime; it does not promise the forward final result.
 
-## Run it
+## Reproduce
 
 ```sh
 node cli/makefun.mjs grade-local --kit <kit-dir> --bot . --driver process

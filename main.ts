@@ -198,7 +198,8 @@ await runBars({
       return basket(strongest.map((symbol) => [symbol, TREND_SIZE] as const));
     }
 
-    if (bar === PROBE_AT_BAR && sentOrders < 8) {
+    // Probe only from a flat/resting posture, never over a live sleeve.
+    if (bar === PROBE_AT_BAR && sentOrders < 8 && sleeve !== 'probe') {
       sleeve = 'probe';
       return basket(priced.map((symbol) => [symbol, PROBE_SIZE] as const));
     }
